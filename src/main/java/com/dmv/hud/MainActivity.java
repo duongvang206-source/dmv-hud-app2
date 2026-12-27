@@ -172,4 +172,23 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             long now = SystemClock.elapsedRealtime();
-            boolean test
+            boolean test = now < testUntil;
+            boolean fresh = fixAt != 0 && now - fixAt < 3000;
+            float v = test ? 45 : speed;
+            speedText.setText(test || fresh ? Math.round(v) + " km/h" : "-- km/h");
+            if (gatt != null && rx != null && (test || fresh)) {
+                rx.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
+                rx.setValue(String.format(Locale.US, "SPD:%.1f", v).getBytes());
+                gatt.writeCharacteristic(rx);
+            }
+            h.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onDestroy() {
+        stop();
+        h.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+}
